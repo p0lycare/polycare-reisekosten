@@ -25,10 +25,17 @@ export async function sendeAnDatev(supabase: SupabaseClient<Database>, reiseId: 
   } = await supabase.auth.getUser();
   const protokoll = (status: "gesendet" | "fehler" | "nicht_eingerichtet", fehler = "") =>
     protokolliereMail({ reiseId, art: "datev", an, betreff, status, fehler, personId: user?.id });
+  // Abbruch vor dem Versand: ebenfalls protokollieren, sonst zeigt die Reise nur „noch nicht übertragen“
+  // und niemand merkt, dass die automatische Übergabe nach der Prüfung nicht geklappt hat
+  const abbruch = async (fehler: string) => {
+    console.error("DATEV-Versand abgebrochen", reiseId, fehler);
+    await protokoll("fehler", fehler);
+    return { fehler };
+  };
 
   try {
     const geladen = await ladeDokument(supabase, reiseId);
-    if (!geladen) return { fehler: "Reise nicht gefunden." };
+    if (!geladen) return await abbruch("Reise nicht gefunden.");
     const { reise, dokument, dateien } = geladen;
     if (reise.status !== "geprueft" && reise.status !== "ausgezahlt") return { fehler: "Reise ist noch nicht geprüft." };
 
@@ -37,7 +44,7 @@ export async function sendeAnDatev(supabase: SupabaseClient<Database>, reiseId: 
       .select("datev_upload_mail, datev_upload_mail_auslagen")
       .maybeSingle();
     const adresse = datevAdresseFuer(reise.art, intern);
-    if (!adresse) return { fehler: "Keine DATEV-Upload-Mail-Adresse hinterlegt (Einstellungen)." };
+    if (!adresse) return await abbruch("Keine DATEV-Upload-Mail-Adresse hinterlegt (Einstellungen).");
     an = [adresse];
 
     const auslagen = reise.art === "auslagen";
@@ -66,7 +73,8 @@ export async function sendeAnDatev(supabase: SupabaseClient<Database>, reiseId: 
       html: `<p>${titel} ${escapeHtml(`${reise.beleg_nr} (${dokument.reisende.name})`)}: ${umfang}.${escapeHtml(hinweis)}</p>`,
       anhaenge: [{ name: `${basis}.pdf`, contentType: "application/pdf", inhalt: pdf }],
     });
-    await protokoll("gesendet");
+    // Gesendet, aber mit Hinweisseite statt Original: im Protokoll festhalten, damit die Reise es anzeigt
+    await protokoll("gesendet", hinweis.trim());
     return {};
   } catch (e) {
     const fehler = e instanceof Error ? e.message : String(e);

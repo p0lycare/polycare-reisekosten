@@ -14,11 +14,23 @@ export function DatevPanel({ id, letzter }: { id: string; letzter: DatevEintrag 
   return (
     <section className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
       <h2 className="font-medium">{t.titel}</h2>
-      <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+      {/* Fehlgeschlagen oder mit Hinweisseite statt Original übertragen: deutlich hervorheben */}
+      <p
+        role={letzter && (letzter.status !== "gesendet" || letzter.fehler) ? "alert" : undefined}
+        className={`mt-1 text-sm ${
+          !letzter || (letzter.status === "gesendet" && !letzter.fehler)
+            ? "text-neutral-600 dark:text-neutral-400"
+            : letzter.status === "gesendet"
+              ? "text-amber-800 dark:text-amber-300"
+              : "text-red-700 dark:text-red-400"
+        }`}
+      >
         {!letzter
           ? t.nochNicht
           : letzter.status === "gesendet"
-            ? t.uebertragen(letzter.zeit)
+            ? letzter.fehler
+              ? t.uebertragenMitHinweis(letzter.zeit, letzter.fehler)
+              : t.uebertragen(letzter.zeit)
             : t.fehlgeschlagen(letzter.zeit, letzter.fehler)}
       </p>
       <form

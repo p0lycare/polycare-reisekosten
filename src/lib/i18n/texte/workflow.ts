@@ -71,6 +71,8 @@ export const de = {
     titel: "DATEV",
     nochNicht: "Noch nicht an DATEV übertragen.",
     uebertragen: (zeit: string) => `An DATEV übertragen am ${zeit}.`,
+    uebertragenMitHinweis: (zeit: string, hinweis: string) =>
+      `An DATEV übertragen am ${zeit}, aber unvollständig: ${hinweis} Bitte das Original prüfen und in DATEV ergänzen.`,
     fehlgeschlagen: (zeit: string, fehler: string | null) =>
       `Übertragung am ${zeit} fehlgeschlagen${fehler ? `: ${fehler}` : "."}`,
     bestaetigen:
@@ -171,6 +173,8 @@ export const en: Uebersetzung<typeof de> = {
     titel: "DATEV",
     nochNicht: "Not yet transferred to DATEV.",
     uebertragen: (zeit) => `Transferred to DATEV on ${zeit}.`,
+    uebertragenMitHinweis: (zeit, hinweis) =>
+      `Transferred to DATEV on ${zeit}, but incomplete: ${hinweis} Please check the original and add it in DATEV.`,
     fehlgeschlagen: (zeit, fehler) => `Transfer on ${zeit} failed${fehler ? `: ${fehler}` : "."}`,
     bestaetigen:
       "The expense report has already been transferred. Sending again creates a second document in DATEV. Send anyway?",
